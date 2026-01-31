@@ -1,0 +1,47 @@
+llm:
+  name: &llm_name "mistralai/Mistral-7B-Instruct-v0.3"
+  enable_gradient_checkpointing: true
+  use_cache: false
+tokenizer:
+  name: *llm_name
+  max_length: 31000
+  truncation: true
+
+data:
+  raw_dataset_type: "csv"
+  raw_train_path: "data/raw/train_dataset_final.csv"
+  raw_validation_path: "data/raw/validation_dataset_final.csv"
+  preprocessed_train_directory_path: "data/preprocessed/train/"
+  preprocessed_validation_directory_path: "data/preprocessed/validation/"
+preprocess:
+  tokens_max_length: 2000
+
+lora:
+  lora_alpha: 16
+  lora_dropout: 0.1
+  r: 64
+  bias: "none"
+  task_type: "CAUSAL_LM"
+  target_modules: ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+trainer:
+  enable_masked_modelling: false
+  output_directory_path: &output_directory_path "results/ToT-tuning-1"
+  lr: 0.00001
+  checkpointing_for_gradient: true
+  train_batch_size: 1
+  validation_batch_size: 1
+  steps_for_gradient_accumulation: 4
+  checkpoint_fq: "epoch"
+  validation_fq: "epoch"
+  logging_directory_path_list: [*output_directory_path, "-logging"]
+  steps_for_logging: 100
+  epochs: 3.0
+  results_reader: "tensorboard"
+  type_for_learning_rate_scheduler: "constant"
+  warmup: 5
+
+evaluate:
+  evaluate_llm_name: *output_directory_path
+  evaluate_tokenizer_name: *output_directory_path
+  test_csv_dataset_path: "data/raw/test_dataset.csv"
+  test_data_for_evaluation_folder_name: "data/evaluated/test-dataset-for-evaluation-mistral-tot-tuned"
